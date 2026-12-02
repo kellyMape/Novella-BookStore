@@ -1,6 +1,7 @@
 package com.example.novella;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ListView;
 import android.widget.Toast;
 
@@ -29,6 +30,13 @@ public class ManageBooksActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_manage_books);
+
+        findViewById(R.id.btnBackManage).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
 
         listViewBooks = findViewById(R.id.lstBooks);
         databaseBooks = FirebaseDatabase.getInstance().getReference("books");

@@ -160,8 +160,8 @@
             android:layout_height="wrap_content"
             android:text="Add Book"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#183E33"
+            android:textColor="#183E33"
+            android:backgroundTint="#CFBA94"
             android:layout_marginBottom="12dp" />
 
         <Button
@@ -180,8 +180,8 @@
             android:layout_height="wrap_content"
             android:text="Users"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#183E33"
+            android:textColor="#183E33"
+            android:backgroundTint="#CFBA94"
             android:layout_marginBottom="30dp" />
 
         <Button
@@ -190,8 +190,8 @@
             android:layout_height="wrap_content"
             android:text="Log out"
             android:textAllCaps="false"
-            android:textColor="#183E33"
-            android:backgroundTint="#CFBA94" />
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#8B2E2E" />
 
     </LinearLayout>
 </ScrollView>
