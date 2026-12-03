@@ -49,4 +49,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    implementation("com.stripe:stripe-android:23.25.2")
+    // HTTP requests for Stripe Checkout
+    implementation("com.android.volley:volley:1.2.1")
 }
