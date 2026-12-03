@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 
 public class MainActivity extends AppCompatActivity {
@@ -59,11 +60,7 @@ public class MainActivity extends AppCompatActivity {
             finish();
             return;
         }
-
         email.setText(currentUser.getEmail());
-        if (currentUser.getDisplayName() != null) {
-            showName.setText(currentUser.getDisplayName());
-        }
 
         // Home
         btnHome.setOnClickListener(v -> showHome());
@@ -116,6 +113,7 @@ public class MainActivity extends AppCompatActivity {
             finish();
         });
 
+
         // Delete account
         deleteAccount.setOnClickListener(v -> {
 
@@ -125,24 +123,47 @@ public class MainActivity extends AppCompatActivity {
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Delete", (dialog, which) -> {
 
-                        currentUser.delete()
-                                .addOnCompleteListener(task -> {
+                        FirebaseUser user = firebaseAuth.getCurrentUser();
 
-                                    if (task.isSuccessful()) {
+                        if (user == null) {
+                            showMessage("User not found");
+                            return;
+                        }
 
-                                        startActivity(new Intent(
-                                                MainActivity.this,
-                                                RegisterActivity.class));
+                        FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-                                        finish();
+                        // Delete user from Firestore
+                        db.collection("users")
+                                .document(user.getUid())
+                                .delete()
+                                .addOnSuccessListener(aVoid -> {
 
-                                    } else {
-                                        showMessage("Unable to delete account");
-                                    }
+                                    // Delete user from Authentication
+                                    user.delete()
+                                            .addOnCompleteListener(task -> {
+
+                                                if (task.isSuccessful()) {
+
+                                                    showMessage("Account deleted successfully");
+
+                                                    startActivity(new Intent(
+                                                            MainActivity.this,
+                                                            RegisterActivity.class));
+                                                    finish();
+
+                                                } else {
+                                                    showMessage("Authentication deletion failed. Please sign in again.");
+                                                }
+                                            });
+                                })
+                                .addOnFailureListener(e -> {
+
+                                    showMessage("Unable to delete user: " + e.getMessage());
                                 });
                     })
                     .show();
         });
+
 
         String screen = savedInstanceState == null
                 ? "Home"
@@ -233,18 +254,40 @@ public class MainActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
     }
 
-    // Update profile name
+
     @Override
     protected void onResume() {
         super.onResume();
 
         FirebaseUser user = firebaseAuth.getCurrentUser();
 
-        if (user != null && showName != null) {
-            String name = user.getDisplayName();
+        if (user != null) {
 
-            showName.setText(name == null || name.isEmpty()
-                    ? "Customer" : name);
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+            db.collection("users")
+                    .document(user.getUid())
+                    .get()
+                    .addOnSuccessListener(document -> {
+
+                        if (document.exists()) {
+
+                            String name = document.getString("name");
+                            String userEmail = document.getString("email");
+
+                            showName.setText(name == null || name.isEmpty()
+                                    ? "Customer" : name);
+
+                            email.setText(userEmail == null
+                                    ? user.getEmail() : userEmail);
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this,
+                                "Unable to load profile",
+                                Toast.LENGTH_SHORT).show();
+                    });
         }
     }
+
 }

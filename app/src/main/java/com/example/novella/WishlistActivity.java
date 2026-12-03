@@ -6,8 +6,8 @@ import android.view.View;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AlertDialog;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -58,6 +58,19 @@ public class WishlistActivity extends AppCompatActivity {
         // Create list and adapter
         wishlistBooks = new ArrayList<>();
         bookAdapter = new BookAdapter(this, wishlistBooks);
+
+        // Remove button only in Wishlist
+        bookAdapter.setOnRemoveClickListener(book -> {
+
+            new AlertDialog.Builder(WishlistActivity.this)
+                    .setTitle("Remove Book")
+                    .setMessage("Remove " + book.getTitle() + " from Wishlist?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove",
+                            (dialog, which) -> removeBook(book.getId()))
+                    .show();
+        });
+
         listViewWishlist.setAdapter(bookAdapter);
 
         // Connect to Firebase
@@ -88,24 +101,6 @@ public class WishlistActivity extends AppCompatActivity {
 
                     startActivity(intent);
                 });
-
-        // Long press to remove a book
-        listViewWishlist.setOnItemLongClickListener(
-                (parent, view, position, id) -> {
-
-                    Book book = wishlistBooks.get(position);
-
-                    new AlertDialog.Builder(WishlistActivity.this)
-                            .setTitle("Remove Book")
-                            .setMessage("Remove " + book.getTitle() + "?")
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Remove",
-                                    (dialog, which) -> removeBook(book.getId()))
-                            .show();
-
-                    return true;
-                });
-
 
         loadWishlist();
     }

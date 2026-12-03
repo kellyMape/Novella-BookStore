@@ -11,7 +11,7 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.UserProfileChangeRequest;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class EditProfileActivity extends AppCompatActivity {
 
@@ -21,6 +21,7 @@ public class EditProfileActivity extends AppCompatActivity {
 
     FirebaseAuth firebaseAuth;
     FirebaseUser currentUser;
+    FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,15 +41,28 @@ public class EditProfileActivity extends AppCompatActivity {
 
         firebaseAuth = FirebaseAuth.getInstance();
         currentUser = firebaseAuth.getCurrentUser();
+        db = FirebaseFirestore.getInstance();
 
         if (currentUser == null) {
             finish();
             return;
         }
-
-        // Display current user information
-        nameEditText.setText(currentUser.getDisplayName());
         emailEditText.setText(currentUser.getEmail());
+        // Get user information from Cloud Firestore
+        db.collection("users")
+                .document(currentUser.getUid())
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (document.exists()) {
+                        nameEditText.setText(document.getString("name"));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this,
+                            "Unable to load profile",
+                            Toast.LENGTH_SHORT).show();
+                });
+
 
         saveBtn.setOnClickListener(v -> saveProfile());
 
@@ -135,27 +149,27 @@ public class EditProfileActivity extends AppCompatActivity {
         }
     }
 
+
     private void updateName(String name) {
 
-        // Save the new name in Firebase Authentication
-        UserProfileChangeRequest profileUpdates =
-                new UserProfileChangeRequest.Builder()
-                        .setDisplayName(name)
-                        .build();
+        // Save updated name in Cloud Firestore
+        db.collection("users")
+                .document(currentUser.getUid())
+                .update("name", name)
+                .addOnSuccessListener(aVoid -> {
 
-        currentUser.updateProfile(profileUpdates)
-                .addOnCompleteListener(task -> {
+                    Toast.makeText(this,
+                            "Profile updated successfully",
+                            Toast.LENGTH_SHORT).show();
 
-                    if (task.isSuccessful()) {
-                        Toast.makeText(this,
-                                "Profile updated successfully",
-                                Toast.LENGTH_SHORT).show();
-                        finish();
-                    } else {
-                        Toast.makeText(this,
-                                "Unable to update profile",
-                                Toast.LENGTH_SHORT).show();
-                    }
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+
+                    Toast.makeText(this,
+                            "Unable to update profile: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
                 });
     }
+
 }

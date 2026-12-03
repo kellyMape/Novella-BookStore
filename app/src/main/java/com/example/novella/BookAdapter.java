@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -22,6 +23,20 @@ public class BookAdapter extends BaseAdapter {
 
     private Context context;
     private ArrayList<Book> booksList;
+
+    // Remove button only for Wishlist
+    private boolean showRemoveButton = false;
+    private OnRemoveClickListener removeListener;
+
+    public interface OnRemoveClickListener {
+        void onRemoveClick(Book book);
+    }
+
+    public void setOnRemoveClickListener(OnRemoveClickListener listener) {
+        showRemoveButton = true;
+        removeListener = listener;
+        notifyDataSetChanged();
+    }
 
     public BookAdapter(Context c, ArrayList<Book> bl) {
         this.context = c;
@@ -42,6 +57,7 @@ public class BookAdapter extends BaseAdapter {
     public long getItemId(int i) {
         return i;
     }
+
     // Display each book in the list
     @Override
     public View getView(int position, View convertView,
@@ -53,6 +69,25 @@ public class BookAdapter extends BaseAdapter {
         }
 
         Book b = booksList.get(position);
+
+        // Remove button - Wishlist only
+        Button removeButton = convertView.findViewById(
+                R.id.btnRemoveWishlist);
+
+        if (showRemoveButton) {
+            removeButton.setVisibility(View.VISIBLE);
+
+            removeButton.setOnClickListener(v -> {
+                if (removeListener != null) {
+                    removeListener.onRemoveClick(b);
+                }
+            });
+
+        } else {
+            removeButton.setVisibility(View.GONE);
+            removeButton.setOnClickListener(null);
+        }
+
         // Connect views
         ImageView imageView = convertView.findViewById(
                 R.id.imageViewBookItem);
@@ -68,17 +103,19 @@ public class BookAdapter extends BaseAdapter {
 
         TextView priceText = convertView.findViewById(
                 R.id.textViewBookPrice);
+
         // Display book information
         titleText.setText(b.getTitle());
         authorText.setText(b.getAuthor());
         descriptionText.setText(b.getDescription());
         priceText.setText(String.format("$%.2f", b.getPrice()));
 
-        String coverUrl = b.getCoverUrl();  // Get book cover URL
+        String coverUrl = b.getCoverUrl();
 
         imageView.setTag(coverUrl);
         imageView.setImageResource(
                 android.R.drawable.ic_menu_report_image);
+
         // Load book cover
         if (coverUrl != null && !coverUrl.isEmpty()) {
             new ImageLoadTask(coverUrl, imageView).execute();
@@ -86,6 +123,7 @@ public class BookAdapter extends BaseAdapter {
 
         return convertView;
     }
+
     // Download book cover
     private static class ImageLoadTask
             extends AsyncTask<Void, Void, Bitmap> {
@@ -98,17 +136,19 @@ public class BookAdapter extends BaseAdapter {
             this.imageView = imageView;
         }
 
-        @Override // Download image in background
+        @Override
         protected Bitmap doInBackground(Void... voids) {
             try {
                 URL urlConnection = new URL(url);
                 HttpURLConnection connection =
                         (HttpURLConnection) urlConnection.openConnection();
+
                 connection.setDoInput(true);
                 connection.connect();
 
                 InputStream input = connection.getInputStream();
                 Bitmap bitmap = BitmapFactory.decodeStream(input);
+
                 input.close();
                 connection.disconnect();
 
@@ -118,7 +158,6 @@ public class BookAdapter extends BaseAdapter {
                 return null;
             }
         }
-
 
         // Display downloaded image
         @Override

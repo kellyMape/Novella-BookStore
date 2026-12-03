@@ -8,17 +8,15 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
-
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import java.util.HashMap;
+import java.util.Map;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.UserProfileChangeRequest;
+
+
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -26,6 +24,7 @@ public class RegisterActivity extends AppCompatActivity {
     Button registerbtn, logInRegbtn;
 
     FirebaseAuth firebaseAuth;
+    FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +41,7 @@ public class RegisterActivity extends AppCompatActivity {
         logInRegbtn = findViewById(R.id.loginregbtn);
 
         firebaseAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
 
         // Go to Login
         logInRegbtn.setOnClickListener(new View.OnClickListener() {
@@ -61,6 +61,7 @@ public class RegisterActivity extends AppCompatActivity {
             }
         });
     }
+
 
     private void registerUser() {
 
@@ -99,55 +100,66 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        registerbtn.setEnabled(false);
+
         // Create account in Firebase Authentication
         firebaseAuth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener(this, new OnCompleteListener<AuthResult>() {
-                    @Override
-                    public void onComplete(@NonNull Task<AuthResult> task) {
+                .addOnCompleteListener(task -> {
 
-                        if (task.isSuccessful()) {
+                    if (task.isSuccessful()) {
 
-                            FirebaseUser user = firebaseAuth.getCurrentUser();
+                        FirebaseUser user = firebaseAuth.getCurrentUser();
 
-                            if (user != null) {
+                        if (user != null) {
 
-                                // Save full name in Firebase Authentication
-                                UserProfileChangeRequest profileUpdates =
-                                        new UserProfileChangeRequest.Builder()
-                                                .setDisplayName(name)
-                                                .build();
+                            // Save user information in Cloud Firestore
+                            Map<String, Object> userData = new HashMap<>();
+                            userData.put("name", name);
+                            userData.put("email", email);
+                            userData.put("role", "customer");
 
-                                user.updateProfile(profileUpdates)
-                                        .addOnCompleteListener(new OnCompleteListener<Void>() {
-                                            @Override
-                                            public void onComplete(@NonNull Task<Void> profileTask) {
+                            db.collection("users")
+                                    .document(user.getUid())
+                                    .set(userData)
+                                    .addOnSuccessListener(aVoid -> {
 
-                                                if (profileTask.isSuccessful()) {
-                                                    Toast.makeText(RegisterActivity.this,
-                                                            "Account created successfully",
-                                                            Toast.LENGTH_SHORT).show();
-                                                } else {
-                                                    Toast.makeText(RegisterActivity.this,
-                                                            "Account created, but name could not be saved",
-                                                            Toast.LENGTH_LONG).show();
-                                                }
+                                        Toast.makeText(RegisterActivity.this,
+                                                "Account created successfully",
+                                                Toast.LENGTH_SHORT).show();
 
-                                                // Open MainActivity
-                                                startActivity(new Intent(RegisterActivity.this,
-                                                        MainActivity.class));
-                                                finish();
-                                            }
-                                        });
-                            }
+                                        // Open MainActivity
+                                        startActivity(new Intent(
+                                                RegisterActivity.this,
+                                                MainActivity.class));
+                                        finish();
+                                    })
+                                    .addOnFailureListener(e -> {
+
+                                        Toast.makeText(RegisterActivity.this,
+                                                "Error saving user: " + e.getMessage(),
+                                                Toast.LENGTH_LONG).show();
+
+                                        registerbtn.setEnabled(true);
+                                    });
 
                         } else {
                             Toast.makeText(RegisterActivity.this,
-                                    "Register failed",
+                                    "User not found",
                                     Toast.LENGTH_SHORT).show();
+
+                            registerbtn.setEnabled(true);
                         }
+
+                    } else {
+                        Toast.makeText(RegisterActivity.this,
+                                "Register failed: " + task.getException().getMessage(),
+                                Toast.LENGTH_LONG).show();
+
+                        registerbtn.setEnabled(true);
                     }
                 });
     }
+
 
     @Override
     protected void onStart() {
