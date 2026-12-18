@@ -11,7 +11,8 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.DatabaseReference;
 import java.util.HashMap;
 import java.util.Map;
 import com.google.firebase.auth.FirebaseUser;
@@ -24,7 +25,8 @@ public class RegisterActivity extends AppCompatActivity {
     Button registerbtn, logInRegbtn;
 
     FirebaseAuth firebaseAuth;
-    FirebaseFirestore db;
+    DatabaseReference db;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,7 +43,7 @@ public class RegisterActivity extends AppCompatActivity {
         logInRegbtn = findViewById(R.id.loginregbtn);
 
         firebaseAuth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
+        db = FirebaseDatabase.getInstance().getReference("users");
 
         // Go to Login
         logInRegbtn.setOnClickListener(new View.OnClickListener() {
@@ -111,16 +113,14 @@ public class RegisterActivity extends AppCompatActivity {
                         FirebaseUser user = firebaseAuth.getCurrentUser();
 
                         if (user != null) {
-
-                            // Save user information in Cloud Firestore
+                            // Save user information in Realtime Database
                             Map<String, Object> userData = new HashMap<>();
                             userData.put("name", name);
                             userData.put("email", email);
                             userData.put("role", "customer");
 
-                            db.collection("users")
-                                    .document(user.getUid())
-                                    .set(userData)
+                            db.child(user.getUid())
+                                    .setValue(userData)
                                     .addOnSuccessListener(aVoid -> {
 
                                         Toast.makeText(RegisterActivity.this,
