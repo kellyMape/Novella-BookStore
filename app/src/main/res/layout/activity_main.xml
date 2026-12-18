@@ -76,14 +76,25 @@
                 android:textColor="#FFFFFF"
                 android:gravity="center"/>
 
-            <Button
-                android:id="@+id/btnExplore"
+            <!-- Recommended Books -->
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Recommended Books"
-                android:backgroundTint="#183E33"
-                android:textColor="#FFFFFF"
-                android:layout_marginTop="16dp"/>
+                android:text="Recommended for you ⭐"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:fontFamily="serif"
+                android:textColor="#183E33"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="12dp"/>
+
+            <ListView
+                android:id="@+id/listViewHomeRecommended"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="#DDDDDD"
+                android:dividerHeight="1dp"/>
 
         </LinearLayout>
 

@@ -13,6 +13,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import android.widget.ListView;
+
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+
+import java.util.ArrayList;
 
 
 public class MainActivity extends AppCompatActivity {
@@ -22,10 +31,15 @@ public class MainActivity extends AppCompatActivity {
     View homeSection, profileSection, fragmentContainer;
 
     Button btnHome, btnCatalog, btnWishlist;
-    Button btnCart, btnProfile, btnExplore;
+    Button btnCart, btnProfile;
     Button signout, deleteAccount;
 
     FirebaseAuth firebaseAuth;
+    private ListView listViewHomeRecommended;
+    private ArrayList<Book> recommendedBooks;
+    private BookAdapter bookAdapter;
+    private DatabaseReference booksReference;
+    private ValueEventListener recommendedListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +60,7 @@ public class MainActivity extends AppCompatActivity {
         btnWishlist = findViewById(R.id.btnWishlist);
         btnCart = findViewById(R.id.btnCart);
         btnProfile = findViewById(R.id.btnProfile);
-        btnExplore = findViewById(R.id.btnExplore);
+
 
         signout = findViewById(R.id.signout);
         deleteAccount = findViewById(R.id.delete);
@@ -62,17 +76,49 @@ public class MainActivity extends AppCompatActivity {
         }
         email.setText(currentUser.getEmail());
 
+        // Recommended books on Home
+        listViewHomeRecommended = findViewById(
+                R.id.listViewHomeRecommended);
+
+        recommendedBooks = new ArrayList<>();
+
+        bookAdapter = new BookAdapter(
+                this, recommendedBooks);
+
+        listViewHomeRecommended.setAdapter(bookAdapter);
+
+        // Open selected book details
+        listViewHomeRecommended.setOnItemClickListener(
+                (parent, view, position, id) -> {
+
+                    Book book = recommendedBooks.get(position);
+
+                    Intent intent = new Intent(
+                            MainActivity.this,
+                            BookDetailsActivity.class);
+
+                    intent.putExtra("bookId", book.getId());
+                    intent.putExtra("title", book.getTitle());
+                    intent.putExtra("author", book.getAuthor());
+                    intent.putExtra("genre", book.getGenre());
+                    intent.putExtra("description", book.getDescription());
+                    intent.putExtra("price", book.getPrice());
+                    intent.putExtra("coverUrl", book.getCoverUrl());
+
+                    startActivity(intent);
+                });
+
+          // Connect to Firebase
+        booksReference = FirebaseDatabase.getInstance()
+                .getReference("books");
+
+        loadRecommendedBooks();
+
         // Home
         btnHome.setOnClickListener(v -> showHome());
 
         // Book Catalog
         btnCatalog.setOnClickListener(v -> showCatalog());
-
-        // Open Recommended Books screen
-        btnExplore.setOnClickListener(v ->
-                startActivity(new Intent(
-                        MainActivity.this,
-                        RecommendedActivity.class)));
 
         // Open saved books
         btnWishlist.setOnClickListener(v ->
@@ -130,12 +176,12 @@ public class MainActivity extends AppCompatActivity {
                             return;
                         }
 
-                        FirebaseFirestore db = FirebaseFirestore.getInstance();
+                        DatabaseReference db = FirebaseDatabase.getInstance()
+                                .getReference("users");
 
-                        // Delete user from Firestore
-                        db.collection("users")
-                                .document(user.getUid())
-                                .delete()
+                        // Delete user from Realtime Database
+                        db.child(user.getUid())
+                                .removeValue()
                                 .addOnSuccessListener(aVoid -> {
 
                                     // Delete user from Authentication
@@ -203,6 +249,47 @@ public class MainActivity extends AppCompatActivity {
         homeSection.setVisibility(View.VISIBLE);
     }
 
+    // Load recommended books from Firebase
+    private void loadRecommendedBooks() {
+
+        recommendedListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(DataSnapshot snapshot) {
+
+                recommendedBooks.clear();
+
+                for (DataSnapshot bookSnapshot
+                        : snapshot.getChildren()) {
+
+                    Book book = bookSnapshot.getValue(Book.class);
+
+                    if (book != null) {
+
+                        book.setId(bookSnapshot.getKey());
+
+                        // Only recommended and available books
+                        if (book.isRecommended()
+                                && book.getIsAvailable()) {
+
+                            recommendedBooks.add(book);
+                        }
+                    }
+                }
+
+                bookAdapter.notifyDataSetChanged();
+            }
+
+            @Override
+            public void onCancelled(DatabaseError error) {
+
+                showMessage("Error: " + error.getMessage());
+            }
+        };
+
+        booksReference.addValueEventListener(recommendedListener);
+    }
+
     private void showCatalog() {
 
         hideSections();
@@ -263,17 +350,20 @@ public class MainActivity extends AppCompatActivity {
 
         if (user != null) {
 
-            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            DatabaseReference db = FirebaseDatabase.getInstance()
+                    .getReference("users");
 
-            db.collection("users")
-                    .document(user.getUid())
+            db.child(user.getUid())
                     .get()
-                    .addOnSuccessListener(document -> {
+                    .addOnSuccessListener(snapshot -> {
 
-                        if (document.exists()) {
+                        if (snapshot.exists()) {
 
-                            String name = document.getString("name");
-                            String userEmail = document.getString("email");
+                            String name = snapshot.child("name")
+                                    .getValue(String.class);
+
+                            String userEmail = snapshot.child("email")
+                                    .getValue(String.class);
 
                             showName.setText(name == null || name.isEmpty()
                                     ? "Customer" : name);
@@ -288,6 +378,18 @@ public class MainActivity extends AppCompatActivity {
                                 Toast.LENGTH_SHORT).show();
                     });
         }
+    }
+    @Override
+    protected void onDestroy() {
+
+        if (booksReference != null
+                && recommendedListener != null) {
+
+            booksReference.removeEventListener(
+                    recommendedListener);
+        }
+
+        super.onDestroy();
     }
 
 }

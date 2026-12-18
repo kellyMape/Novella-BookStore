@@ -11,7 +11,8 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.DatabaseReference;
 
 public class EditProfileActivity extends AppCompatActivity {
 
@@ -21,7 +22,7 @@ public class EditProfileActivity extends AppCompatActivity {
 
     FirebaseAuth firebaseAuth;
     FirebaseUser currentUser;
-    FirebaseFirestore db;
+    DatabaseReference db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,20 +42,20 @@ public class EditProfileActivity extends AppCompatActivity {
 
         firebaseAuth = FirebaseAuth.getInstance();
         currentUser = firebaseAuth.getCurrentUser();
-        db = FirebaseFirestore.getInstance();
+        db = FirebaseDatabase.getInstance().getReference("users");
 
         if (currentUser == null) {
             finish();
             return;
         }
         emailEditText.setText(currentUser.getEmail());
-        // Get user information from Cloud Firestore
-        db.collection("users")
-                .document(currentUser.getUid())
+        // Get user information from Realtime Database
+        db.child(currentUser.getUid())
                 .get()
-                .addOnSuccessListener(document -> {
-                    if (document.exists()) {
-                        nameEditText.setText(document.getString("name"));
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        nameEditText.setText(
+                                snapshot.child("name").getValue(String.class));
                     }
                 })
                 .addOnFailureListener(e -> {
@@ -152,10 +153,10 @@ public class EditProfileActivity extends AppCompatActivity {
 
     private void updateName(String name) {
 
-        // Save updated name in Cloud Firestore
-        db.collection("users")
-                .document(currentUser.getUid())
-                .update("name", name)
+        // Save updated name in Realtime Database
+        db.child(currentUser.getUid())
+                .child("name")
+                .setValue(name)
                 .addOnSuccessListener(aVoid -> {
 
                     Toast.makeText(this,
@@ -171,5 +172,6 @@ public class EditProfileActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 });
     }
+
 
 }
