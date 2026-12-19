@@ -33,7 +33,7 @@ public class AddBookActivity extends AppCompatActivity {
     Spinner spinnerGenre;
     CheckBox checkRecommend, checkAvailable;
     ImageView imgViewCover;
-    Button btnSelectCover, btnSaveBook;
+    Button btnSelectCover, btnSaveBook, btnCancel;
 
     DatabaseReference databaseBooks;
     StorageReference coversReference;
@@ -61,6 +61,8 @@ public class AddBookActivity extends AppCompatActivity {
         imgViewCover = findViewById(R.id.imgViewCover);
         btnSelectCover = findViewById(R.id.btnSelectCover);
         btnSaveBook = findViewById(R.id.btnSaveBook);
+        btnCancel = findViewById(R.id.btnCancel);
+
 
 
         //spiner
@@ -80,6 +82,13 @@ public class AddBookActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 saveBook();
+            }
+        });
+
+        btnCancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
             }
         });
     }
